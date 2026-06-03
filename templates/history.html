@@ -1,0 +1,82 @@
+{% extends "_app_layout.html" %}
+{% block title %}Trade History — StockVision Pro{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="fa-solid fa-clock-rotate-left text-accent me-2"></i>Trade History</h1>
+        <p class="page-subtitle">{{ rows | length }} transaction(s) recorded</p>
+    </div>
+    <div class="d-flex gap-2">
+        <input type="text" id="histSearch" class="sv-input" placeholder="Search symbol..." style="width:200px;" onkeyup="filterHistory()">
+    </div>
+</div>
+
+<div class="glass-card card-p">
+    {% if rows %}
+    <div class="table-responsive">
+        <table class="sv-table" id="histTable">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Symbol</th>
+                    <th>Action</th>
+                    <th>Qty</th>
+                    <th>Price</th>
+                    <th>Total</th>
+                    <th>Date</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr class="hist-row">
+                    <td class="text-muted-sv">{{ loop.index }}</td>
+                    <td>
+                        <a href="{{ url_for('stock_details', symbol=row.symbol) }}" style="text-decoration:none;">
+                            <div class="fw-700 text-accent hist-sym">{{ row.symbol }}</div>
+                            <div style="font-size:11px;color:var(--text-muted);">{{ row.company_name or '' }}</div>
+                        </a>
+                    </td>
+                    <td>
+                        <span class="badge-pill {{ 'badge-buy' if row.action == 'BUY' else 'badge-sell' }}">
+                            {{ row.action }}
+                        </span>
+                    </td>
+                    <td class="font-mono">{{ row.quantity }}</td>
+                    <td class="font-mono">{{ row.price }}</td>
+                    <td class="font-mono fw-600">₹{{ '{:,.2f}'.format(row.total_value) }}</td>
+                    <td style="font-size:12px;color:var(--text-muted);">{{ row.traded_at[:16] if row.traded_at else '—' }}</td>
+                    <td>
+                        <a href="{{ url_for('delete_history', hid=row.id) }}"
+                           onclick="return confirm('Delete this record?')"
+                           class="btn-outline-sv" style="padding:4px 10px;font-size:12px;color:var(--red);">
+                            <i class="fa-solid fa-trash"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fa-solid fa-clock-rotate-left" style="font-size:48px;color:var(--text-muted);opacity:.3;"></i>
+        <p class="text-muted-sv mt-3">No trade history yet. Start trading!</p>
+        <a href="{{ url_for('dashboard') }}" class="btn-primary-sv mt-2">Browse Stocks</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function filterHistory() {
+    const q = document.getElementById('histSearch').value.toUpperCase();
+    document.querySelectorAll('.hist-row').forEach(row => {
+        const sym = row.querySelector('.hist-sym')?.textContent || '';
+        row.style.display = sym.includes(q) ? '' : 'none';
+    });
+}
+</script>
+{% endblock %}

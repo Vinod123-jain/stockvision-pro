@@ -1,0 +1,314 @@
+{% extends "_app_layout.html" %}
+{% block title %}{{ symbol }} — StockVision Pro{% endblock %}
+
+{% block content %}
+{% set chart = chart | tojson if chart is string else chart %}
+<div class="page-header">
+    <div>
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <h1 class="page-title mb-0">{{ info.name or symbol }}</h1>
+            <span class="badge-pill badge-buy" style="font-size:12px;">{{ symbol }}</span>
+            {% if info.sector and info.sector != 'N/A' %}
+            <span class="badge-pill badge-hold">{{ info.sector }}</span>
+            {% endif %}
+        </div>
+        <p class="page-subtitle mt-1">{{ info.industry or '' }} · {{ info.currency or 'USD' }}</p>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        {% if in_watchlist %}
+        <a href="{{ url_for('watchlist_remove', symbol=symbol) }}" class="btn-outline-sv" title="Remove from watchlist">
+            <i class="fa-solid fa-star text-yellow"></i> Watching
+        </a>
+        {% else %}
+        <a href="{{ url_for('watchlist_add', symbol=symbol) }}" class="btn-outline-sv" title="Add to watchlist">
+            <i class="fa-regular fa-star"></i> Watch
+        </a>
+        {% endif %}
+        <button class="btn-success-sv" onclick="prefillBuy('{{ symbol }}', {{ info.price or 0 }})">
+            <i class="fa-solid fa-cart-shopping"></i> Buy
+        </button>
+        <button class="btn-danger-sv" onclick="prefillSell('{{ symbol }}', {{ info.price or 0 }})">
+            <i class="fa-solid fa-arrow-up-from-bracket"></i> Sell
+        </button>
+    </div>
+</div>
+
+<!-- Price hero -->
+<div class="glass-card card-p mb-4">
+    <div class="row align-items-center">
+        <div class="col-md-5">
+            <div style="font-size:48px;font-weight:800;font-family:var(--font-mono);line-height:1;">
+                {{ info.price or '—' }}
+            </div>
+            {% set up = info.change_pct >= 0 %}
+            <div class="mt-2 d-flex align-items-center gap-2">
+                <span class="badge-pill {{ 'badge-buy' if up else 'badge-sell' }}" style="font-size:13px;padding:6px 14px;">
+                    {{ '+' if up else '' }}{{ info.change or 0 }} ({{ '+' if up else '' }}{{ info.change_pct or 0 }}%)
+                </span>
+                <span class="text-muted-sv" style="font-size:13px;">Today</span>
+            </div>
+        </div>
+        <div class="col-md-7 mt-3 mt-md-0">
+            <div class="row g-3">
+                <div class="col-6 col-md-3">
+                    <div class="text-muted-sv" style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;">Open</div>
+                    <div class="fw-600 font-mono mt-1">{{ info.open or '—' }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="text-muted-sv" style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;">Prev Close</div>
+                    <div class="fw-600 font-mono mt-1">{{ info.prev_close or '—' }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="text-muted-sv" style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;">Day High</div>
+                    <div class="fw-600 font-mono mt-1 text-green">{{ info.high or '—' }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="text-muted-sv" style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;">Day Low</div>
+                    <div class="fw-600 font-mono mt-1 text-red">{{ info.low or '—' }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="text-muted-sv" style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;">52W High</div>
+                    <div class="fw-600 font-mono mt-1">{{ info.week52_high or '—' }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="text-muted-sv" style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;">52W Low</div>
+                    <div class="fw-600 font-mono mt-1">{{ info.week52_low or '—' }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="text-muted-sv" style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;">Mkt Cap</div>
+                    <div class="fw-600 font-mono mt-1">{{ info.market_cap_fmt or '—' }}</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="text-muted-sv" style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;">P/E Ratio</div>
+                    <div class="fw-600 font-mono mt-1">{{ info.pe_ratio or '—' }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main chart -->
+<div class="glass-card card-p mb-4">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-3">
+        <h5 class="fw-600 mb-0"><i class="fa-solid fa-chart-line text-accent me-2"></i>Price Chart</h5>
+        <div class="chart-period-btns">
+            {% for p in [('1mo','1M'),('3mo','3M'),('6mo','6M'),('1y','1Y'),('2y','2Y')] %}
+            <button class="chart-period-btn {{ 'active' if loop.index == 4 else '' }}"
+                    data-period="{{ p[0] }}" data-symbol="{{ symbol }}">{{ p[1] }}</button>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="chart-wrapper" style="height:360px;">
+        <canvas id="mainPriceChart"></canvas>
+    </div>
+</div>
+
+<!-- Volume -->
+<div class="row g-4 mb-4">
+    <div class="col-12 col-lg-6">
+        <div class="glass-card card-p">
+            <h5 class="fw-600 mb-3"><i class="fa-solid fa-chart-bar text-accent me-2"></i>Volume</h5>
+            <div class="chart-wrapper" style="height:200px;">
+                <canvas id="volumeChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="glass-card card-p">
+            <h5 class="fw-600 mb-3"><i class="fa-solid fa-wave-square text-purple me-2"></i>RSI (14)</h5>
+            <div class="chart-wrapper" style="height:200px;">
+                <canvas id="rsiChart"></canvas>
+            </div>
+            <div class="d-flex justify-content-between mt-2" style="font-size:11px;color:var(--text-muted);">
+                <span>Oversold &lt;30</span>
+                <span>Overbought &gt;70</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MACD + Recommendation + Indicators -->
+<div class="row g-4 mb-4">
+    <div class="col-12 col-lg-6">
+        <div class="glass-card card-p">
+            <h5 class="fw-600 mb-3"><i class="fa-solid fa-signal text-yellow me-2"></i>MACD</h5>
+            <div class="chart-wrapper" style="height:200px;">
+                <canvas id="macdChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="glass-card card-p">
+            <h5 class="fw-600 mb-3"><i class="fa-solid fa-robot text-accent me-2"></i>AI Recommendation</h5>
+            {% set action = rec.action | lower %}
+            <div class="rec-box {{ action }}">
+                <div class="rec-action">{{ rec.action }}</div>
+                <div class="rec-confidence">Confidence: {{ rec.confidence }}%</div>
+                <div class="conf-bar">
+                    <div class="conf-fill" style="width:{{ rec.confidence }}%;"></div>
+                </div>
+            </div>
+            <div class="mt-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted-sv" style="font-size:13px;">Risk Level</span>
+                    <span class="badge-pill badge-{{ rec.risk | lower if rec.risk else 'medium' }}">{{ rec.risk or 'MEDIUM' }}</span>
+                </div>
+                {% if rec.reasons %}
+                <div class="mt-3">
+                    {% for r in rec.reasons %}
+                    <div style="font-size:12px;color:var(--text-dim);padding:4px 0;border-bottom:1px solid var(--border);">
+                        <i class="fa-solid fa-circle-dot text-accent me-2" style="font-size:8px;"></i>{{ r }}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Technical Indicators Panel -->
+<div class="glass-card card-p mb-4">
+    <h5 class="fw-600 mb-3"><i class="fa-solid fa-sliders text-accent me-2"></i>Technical Indicators</h5>
+    <div class="row">
+        <div class="col-md-6">
+            <div class="indicator-row">
+                <span class="indicator-label">RSI (14)</span>
+                <span class="indicator-value {{ 'text-green' if rec.rsi and rec.rsi < 40 else ('text-red' if rec.rsi and rec.rsi > 70 else '') }}">
+                    {{ rec.rsi or '—' }}
+                </span>
+            </div>
+            <div class="indicator-row">
+                <span class="indicator-label">MACD</span>
+                <span class="indicator-value {{ 'text-green' if rec.macd and rec.macd > 0 else 'text-red' }}">
+                    {{ rec.macd or '—' }}
+                </span>
+            </div>
+            <div class="indicator-row">
+                <span class="indicator-label">SMA 20</span>
+                <span class="indicator-value">{{ rec.sma20 or '—' }}</span>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="indicator-row">
+                <span class="indicator-label">SMA 50</span>
+                <span class="indicator-value">{{ rec.sma50 or '—' }}</span>
+            </div>
+            <div class="indicator-row">
+                <span class="indicator-label">Volume</span>
+                <span class="indicator-value">{{ '{:,}'.format(info.volume | int) if info.volume else '—' }}</span>
+            </div>
+            <div class="indicator-row">
+                <span class="indicator-label">Confidence</span>
+                <span class="indicator-value text-accent">{{ rec.confidence }}%</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 52-week range bar -->
+{% if info.week52_low and info.week52_high and info.price %}
+<div class="glass-card card-p mb-4">
+    <h5 class="fw-600 mb-3"><i class="fa-solid fa-ruler-horizontal text-accent me-2"></i>52-Week Range</h5>
+    <div class="d-flex justify-content-between mb-2" style="font-size:13px;">
+        <span class="text-red">Low: {{ info.week52_low }}</span>
+        <span class="fw-600">Current: {{ info.price }}</span>
+        <span class="text-green">High: {{ info.week52_high }}</span>
+    </div>
+    <div class="price-range">
+        {% set pct = ((info.price - info.week52_low) / (info.week52_high - info.week52_low) * 100) | round(1) if info.week52_high != info.week52_low else 50 %}
+        <div class="price-range-fill" style="width:{{ pct }}%;background:linear-gradient(90deg,var(--red),var(--yellow),var(--green));"></div>
+    </div>
+    <div class="text-center mt-2" style="font-size:12px;color:var(--text-muted);">
+        {{ pct }}% of 52-week range
+    </div>
+</div>
+{% endif %}
+
+<!-- AI Prediction link -->
+<div class="glass-card card-p mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div>
+        <h5 class="fw-600 mb-1"><i class="fa-solid fa-robot text-accent me-2"></i>ML Price Prediction</h5>
+        <p class="text-muted-sv mb-0" style="font-size:13px;">See 7-day AI forecast using Linear Regression</p>
+    </div>
+    <a href="{{ url_for('prediction') }}?symbol={{ symbol }}" class="btn-primary-sv">
+        <i class="fa-solid fa-chart-line"></i> View Prediction
+    </a>
+</div>
+
+<!-- Buy Modal -->
+<div class="modal fade" id="buyModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fa-solid fa-cart-shopping text-green me-2"></i>Buy Stock</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('buy_stock') }}">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="sv-label">Symbol</label>
+                        <input type="text" name="symbol" id="buySymbol" class="sv-input" required readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="sv-label">Quantity</label>
+                        <input type="number" name="quantity" class="sv-input" placeholder="e.g. 10" min="0.01" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="sv-label">Price per Share</label>
+                        <input type="number" name="price" id="buyPrice" class="sv-input" step="0.01" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-outline-sv" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn-success-sv"><i class="fa-solid fa-check"></i> Confirm Buy</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Sell Modal -->
+<div class="modal fade" id="sellModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fa-solid fa-arrow-up-from-bracket text-red me-2"></i>Sell Stock</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('sell_stock') }}">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="sv-label">Symbol</label>
+                        <input type="text" name="symbol" id="sellSymbol" class="sv-input" required readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="sv-label">Quantity to Sell</label>
+                        <input type="number" name="quantity" class="sv-input" placeholder="e.g. 5" min="0.01" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="sv-label">Sell Price</label>
+                        <input type="number" name="price" id="sellPrice" class="sv-input" step="0.01" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-outline-sv" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn-danger-sv"><i class="fa-solid fa-check"></i> Confirm Sell</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const chartData = {{ chart | safe }};
+if (chartData && chartData.dates) {
+    buildMainChart('mainPriceChart', chartData, '1y');
+    buildVolumeChart('volumeChart', chartData);
+    buildRSIChart('rsiChart', chartData);
+    buildMACDChart('macdChart', chartData);
+}
+</script>
+{% endblock %}

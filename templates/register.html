@@ -1,0 +1,41 @@
+{% extends "_auth_layout.html" %}
+{% block title %}Register — StockVision Pro{% endblock %}
+
+{% block content %}
+<div class="auth-card fade-in" style="max-width:460px;">
+    <div class="auth-logo">
+        <div class="auth-logo-icon"><i class="fa-solid fa-chart-line"></i></div>
+        <div class="auth-logo-text">StockVision<span>Pro</span></div>
+    </div>
+
+    <h2 class="auth-title">Create account</h2>
+    <p class="auth-sub">Join thousands of smart investors</p>
+
+    <form method="POST" action="{{ url_for('register') }}">
+        <div class="mb-3">
+            <label class="sv-label">Username</label>
+            <input type="text" name="username" class="sv-input" placeholder="johndoe" required minlength="3" autocomplete="username">
+        </div>
+        <div class="mb-3">
+            <label class="sv-label">Email address</label>
+            <input type="email" name="email" class="sv-input" placeholder="you@example.com" required autocomplete="email">
+        </div>
+        <div class="mb-3">
+            <label class="sv-label">Password</label>
+            <input type="password" name="password" id="pw1" class="sv-input" placeholder="Min 6 characters" required minlength="6">
+        </div>
+        <div class="mb-4">
+            <label class="sv-label">Confirm Password</label>
+            <input type="password" name="confirm_password" id="pw2" class="sv-input" placeholder="Repeat password" required>
+        </div>
+        <button type="submit" class="btn-primary-sv w-100 justify-content-center" style="padding:12px;">
+            <i class="fa-solid fa-user-plus"></i> Create Account
+        </button>
+    </form>
+
+    <p class="text-center mt-4" style="font-size:14px;color:var(--text-muted);">
+        Already have an account?
+        <a href="{{ url_for('login') }}" class="auth-link">Sign in</a>
+    </p>
+</div>
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends "_app_layout.html" %}
+{% block title %}AI Prediction — StockVision Pro{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="fa-solid fa-robot text-accent me-2"></i>AI Price Prediction</h1>
+        <p class="page-subtitle">Linear Regression 7-day forecast</p>
+    </div>
+</div>
+
+<!-- Symbol selector -->
+<div class="glass-card card-p mb-4">
+    <form method="GET" class="d-flex align-items-end gap-3 flex-wrap">
+        <div style="flex:1;min-width:200px;">
+            <label class="sv-label">Stock Symbol</label>
+            <input type="text" name="symbol" value="{{ symbol }}" class="sv-input" placeholder="e.g. AAPL, RELIANCE.NS" style="text-transform:uppercase;" required>
+        </div>
+        <button type="submit" class="btn-primary-sv">
+            <i class="fa-solid fa-chart-line"></i> Predict
+        </button>
+    </form>
+</div>
+
+{% if pred and pred.future_dates %}
+<!-- Accuracy badge -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card accent-blue">
+            <div class="stat-icon blue"><i class="fa-solid fa-bullseye"></i></div>
+            <div class="stat-label">Model Accuracy</div>
+            <div class="stat-value font-mono">{{ pred.accuracy }}%</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card {{ 'accent-green' if pred.trend == 'UP' else 'accent-red' }}">
+            <div class="stat-icon {{ 'green' if pred.trend == 'UP' else 'red' }}">
+                <i class="fa-solid {{ 'fa-arrow-trend-up' if pred.trend == 'UP' else 'fa-arrow-trend-down' }}"></i>
+            </div>
+            <div class="stat-label">Trend</div>
+            <div class="stat-value {{ 'text-green' if pred.trend == 'UP' else 'text-red' }}">{{ pred.trend }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card accent-purple">
+            <div class="stat-icon purple"><i class="fa-solid fa-calendar-day"></i></div>
+            <div class="stat-label">Day 1 Forecast</div>
+            <div class="stat-value font-mono" style="font-size:20px;">{{ pred.future_prices[0] }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card accent-purple">
+            <div class="stat-icon purple"><i class="fa-solid fa-calendar-week"></i></div>
+            <div class="stat-label">Day 7 Forecast</div>
+            <div class="stat-value font-mono" style="font-size:20px;">{{ pred.future_prices[-1] }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Prediction Chart -->
+<div class="glass-card card-p mb-4">
+    <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+        <h5 class="fw-600 mb-0">
+            <i class="fa-solid fa-chart-line text-accent me-2"></i>
+            {{ symbol }} — 30-Day History + 7-Day Prediction
+        </h5>
+        <span class="badge-pill {{ 'badge-buy' if pred.trend == 'UP' else 'badge-sell' }}">
+            {{ pred.trend }} Trend
+        </span>
+    </div>
+    <div class="chart-wrapper" style="height:400px;">
+        <canvas id="predChart"></canvas>
+    </div>
+</div>
+
+<!-- Forecast table -->
+<div class="glass-card card-p mb-4">
+    <h5 class="fw-600 mb-4"><i class="fa-solid fa-table text-accent me-2"></i>7-Day Forecast</h5>
+    <div class="table-responsive">
+        <table class="sv-table">
+            <thead>
+                <tr><th>Day</th><th>Date</th><th>Predicted Price</th><th>Direction</th></tr>
+            </thead>
+            <tbody>
+                {% set base = pred.hist_prices[-1] %}
+                {% for i in range(pred.future_dates | length) %}
+                {% set p = pred.future_prices[i] %}
+                {% set prev = pred.hist_prices[-1] if i == 0 else pred.future_prices[i-1] %}
+                {% set up = p >= prev %}
+                <tr>
+                    <td class="fw-700">Day {{ i + 1 }}</td>
+                    <td class="font-mono">{{ pred.future_dates[i] }}</td>
+                    <td class="font-mono fw-700 {{ 'text-green' if up else 'text-red' }}">{{ p }}</td>
+                    <td>
+                        <span class="badge-pill {{ 'badge-buy' if up else 'badge-sell' }}">
+                            {{ '▲ UP' if up else '▼ DOWN' }}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="glass-card card-p">
+    <h5 class="fw-600 mb-2"><i class="fa-solid fa-circle-info text-accent me-2"></i>Disclaimer</h5>
+    <p class="text-muted-sv mb-0" style="font-size:13px;">
+        This prediction uses Linear Regression on historical price data. 
+        It is for educational purposes only and does not constitute financial advice. 
+        Past performance does not guarantee future results.
+    </p>
+</div>
+
+{% else %}
+<div class="glass-card card-p text-center py-5">
+    <i class="fa-solid fa-robot" style="font-size:56px;color:var(--text-muted);opacity:.3;"></i>
+    <h4 class="mt-4 fw-600">No Prediction Available</h4>
+    <p class="text-muted-sv">Enter a valid stock symbol above to generate a prediction.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const predData = {{ pred_json | safe }};
+if (predData && predData.future_dates) {
+    buildPredictionChart('predChart', predData);
+}
+</script>
+{% endblock %}

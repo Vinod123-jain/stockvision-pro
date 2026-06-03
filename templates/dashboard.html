@@ -1,0 +1,388 @@
+{% extends "_app_layout.html" %}
+{% block title %}Dashboard — StockVision Pro{% endblock %}
+
+{% block content %}
+
+<!-- Ticker Tape -->
+<div class="ticker-tape mb-4">
+    <div class="ticker-inner" id="tickerInner">
+        <div class="ticker-item">
+            <span class="sym">Loading...</span>
+        </div>
+    </div>
+</div>
+
+<!-- Market Indices -->
+<div class="row g-3 mb-4">
+    {% for idx in indices %}
+    <div class="col-12 col-md-4">
+        <div class="glass-card card-p">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">
+                        {% if idx.symbol == '^NSEI' %}
+                            NIFTY 50
+                        {% elif idx.symbol == '^BSESN' %}
+                            SENSEX
+                        {% elif idx.symbol == '^NSEBANK' %}
+                            BANK NIFTY
+                        {% else %}
+                            {{ idx.symbol }}
+                        {% endif %}
+                    </div>
+
+                    <div class="stat-value font-mono" style="font-size:22px;">
+                        {{ idx.price }}
+                    </div>
+                </div>
+
+                <div class="{{ 'text-green' if idx.change >= 0 else 'text-red' }} fw-700 text-end">
+                    {{ '+' if idx.change >= 0 else '' }}{{ idx.change }}
+                    <br>
+                    <small>
+                        {{ '+' if idx.change_pct >= 0 else '' }}{{ idx.change_pct }}%
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Header -->
+<div class="page-header">
+    <div>
+        <h1 class="page-title">
+            <i class="fa-solid fa-gauge-high text-accent me-2"></i>
+            Market Dashboard
+        </h1>
+        <p class="page-subtitle">
+            Live market overview · {{ now.strftime('%d %b %Y') if now else '' }}
+        </p>
+    </div>
+
+    <a href="{{ url_for('sector_analysis') }}" class="btn-outline-sv">
+        <i class="fa-solid fa-industry"></i>
+        Sector Analysis
+    </a>
+</div>
+
+<!-- Stat cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card {{ 'accent-green' if market_status.status == 'OPEN' else 'accent-red' }}">
+            <div class="stat-icon {{ 'green' if market_status.status == 'OPEN' else 'red' }}">
+                <i class="fa-solid {{ market_status.icon }}"></i>
+            </div>
+            <div class="stat-label">Market Status</div>
+            <div class="stat-value" style="font-size:20px;">{{ market_status.text }}</div>
+            <div class="stat-change">
+                <span class="badge-pill {{ market_status.class }}">
+                    {{ market_status.status }}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="stat-card accent-green">
+            <div class="stat-icon green">
+                <i class="fa-solid fa-wallet"></i>
+            </div>
+            <div class="stat-label">Your Portfolio</div>
+            <div class="stat-value" id="portStat">—</div>
+            <div class="stat-change">
+                <a href="{{ url_for('portfolio') }}" class="text-accent" style="font-size:12px;">View →</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="stat-card accent-purple">
+            <div class="stat-icon purple">
+                <i class="fa-solid fa-star"></i>
+            </div>
+            <div class="stat-label">Watchlist</div>
+            <div class="stat-value" id="watchStat">—</div>
+            <div class="stat-change">
+                <a href="{{ url_for('watchlist') }}" class="text-accent" style="font-size:12px;">Manage →</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="stat-card accent-red">
+            <div class="stat-icon red">
+                <i class="fa-solid fa-bell"></i>
+            </div>
+            <div class="stat-label">Active Alerts</div>
+            <div class="stat-value" id="alertStat">—</div>
+            <div class="stat-change">
+                <a href="{{ url_for('alerts') }}" class="text-accent" style="font-size:12px;">Manage →</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Market Overview + Trending -->
+<div class="row g-4 mb-4">
+    <div class="col-12 col-xl-8">
+        <div class="glass-card card-p">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <h5 class="fw-600 mb-0">
+                    <i class="fa-solid fa-chart-line text-accent me-2"></i>
+                    Market Overview
+                </h5>
+
+                <span class="badge-pill badge-buy">
+                    <i class="fa-solid fa-circle" style="font-size:7px;"></i>
+                    Live
+                </span>
+            </div>
+
+            <div id="overviewGrid" class="stocks-grid">
+                <div class="d-flex align-items-center justify-content-center py-5 w-100">
+                    <div class="spinner me-3"></div>
+                    Loading market data...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-4">
+        <div class="glass-card card-p h-100">
+            <h5 class="fw-600 mb-4">
+                <i class="fa-solid fa-fire text-red me-2"></i>
+                Trending Stocks
+            </h5>
+
+            <div id="trendingList">
+                {% for sym in trending %}
+                <a href="{{ url_for('stock_details', symbol=sym) }}"
+                   class="d-flex align-items-center justify-content-between py-2 border-bottom"
+                   style="border-color:var(--border)!important;text-decoration:none;color:var(--text);transition:background 0.2s;padding:8px 6px;border-radius:6px;">
+                    <div class="d-flex align-items-center gap-2">
+                        <div style="width:32px;height:32px;background:rgba(56,189,248,0.1);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--accent);">
+                            {{ sym[0] }}
+                        </div>
+                        <div>
+                            <div style="font-size:13px;font-weight:600;">{{ sym }}</div>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right" style="font-size:11px;color:var(--text-muted);"></i>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Most Bought Stocks Today -->
+<div class="glass-card card-p mb-4">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h5 class="fw-600 mb-0">
+            <i class="fa-solid fa-cart-shopping text-green me-2"></i>
+            Most Bought Today
+        </h5>
+        <span class="badge-pill badge-buy">Today</span>
+    </div>
+
+    {% if top_bought %}
+    <div class="row g-3">
+        {% for stock in top_bought %}
+        <div class="col-12 col-md-6 col-xl-4">
+            <a href="{{ url_for('stock_details', symbol=stock.symbol) }}" style="text-decoration:none;">
+                <div class="stat-card accent-green h-100">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span class="badge-pill badge-buy">#{{ loop.index }}</span>
+                        <i class="fa-solid fa-arrow-trend-up text-green"></i>
+                    </div>
+
+                    <div class="stat-label">Stock</div>
+
+                    <div class="stat-value font-mono" style="font-size:18px;">
+                        {{ stock.symbol }}
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-3" style="font-size:12px;">
+                        <span style="color:var(--text-muted);">Qty</span>
+                        <strong>{{ stock.total_qty }}</strong>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-2" style="font-size:12px;">
+                        <span style="color:var(--text-muted);">Orders</span>
+                        <strong>{{ stock.buy_count }}</strong>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-2" style="font-size:12px;">
+                        <span style="color:var(--text-muted);">Value</span>
+                        <strong>₹{{ '{:,.0f}'.format(stock.total_value or 0) }}</strong>
+                    </div>
+                </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-4">
+        <i class="fa-solid fa-cart-shopping" style="font-size:40px;color:var(--text-muted);opacity:.3;"></i>
+        <p class="text-muted-sv mt-3 mb-0">No stocks bought today.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Sector-wise Stocks -->
+<div class="glass-card card-p mb-4">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <h5 class="fw-600 mb-0">
+            <i class="fa-solid fa-industry text-accent me-2"></i>
+            Sector-wise Stocks
+        </h5>
+
+        <a href="{{ url_for('sector_analysis') }}" class="btn-outline-sv" style="padding:6px 14px;font-size:13px;">
+            Explore All
+        </a>
+    </div>
+
+    <div class="row g-3">
+        {% set sector_icons = {
+            'IT':'fa-laptop-code',
+            'Banking':'fa-landmark',
+            'Pharma':'fa-capsules',
+            'Automobile':'fa-car',
+            'Energy':'fa-bolt',
+            'FMCG':'fa-shopping-cart',
+            'Finance':'fa-coins',
+            'Retail':'fa-store',
+            'Telecom':'fa-tower-cell',
+            'Entertainment':'fa-film',
+            'Travel':'fa-plane',
+            'Defence':'fa-shield-halved'
+        } %}
+
+        {% set sector_colors = {
+            'IT':'#38bdf8',
+            'Banking':'#818cf8',
+            'Pharma':'#4ade80',
+            'Automobile':'#fbbf24',
+            'Energy':'#fb923c',
+            'FMCG':'#f472b6',
+            'Finance':'#22c55e',
+            'Retail':'#a78bfa',
+            'Telecom':'#06b6d4',
+            'Entertainment':'#ef4444',
+            'Travel':'#14b8a6',
+            'Defence':'#64748b'
+        } %}
+
+        {% set sector_counts = {
+            'IT':14,
+            'Banking':17,
+            'Pharma':14,
+            'Automobile':12,
+            'Energy':14,
+            'FMCG':13,
+            'Finance':11,
+            'Retail':9,
+            'Telecom':5,
+            'Entertainment':4,
+            'Travel':5,
+            'Defence':5
+        } %}
+
+        {% for s in sectors %}
+        <div class="col-6 col-md-4 col-lg-2">
+            <a href="{{ url_for('sector_analysis') }}?sector={{ s }}" class="sector-card text-center">
+                <div class="sector-icon" style="color:{{ sector_colors.get(s,'#38bdf8') }}">
+                    <i class="fa-solid {{ sector_icons.get(s, 'fa-chart-pie') }}"></i>
+                </div>
+
+                <div class="sector-name">{{ s }}</div>
+
+                <div class="sector-count">
+                    {{ sector_counts.get(s, 5) }} stocks
+                </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row g-3 mb-2">
+    <div class="col-12">
+        <div class="glass-card card-p">
+            <h5 class="fw-600 mb-3">
+                <i class="fa-solid fa-bolt text-yellow me-2"></i>
+                Quick Actions
+            </h5>
+
+            <div class="d-flex flex-wrap gap-3">
+                <a href="{{ url_for('prediction') }}" class="btn-primary-sv">
+                    <i class="fa-solid fa-robot"></i> AI Predict
+                </a>
+
+                <a href="{{ url_for('compare') }}" class="btn-outline-sv">
+                    <i class="fa-solid fa-code-compare"></i> Compare Stocks
+                </a>
+
+                <a href="{{ url_for('portfolio') }}" class="btn-success-sv">
+                    <i class="fa-solid fa-briefcase"></i> My Portfolio
+                </a>
+
+                <a href="{{ url_for('alerts') }}" class="btn-danger-sv">
+                    <i class="fa-solid fa-bell"></i> Set Alert
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+fetch('/api/market-overview')
+.then(r => r.json())
+.then(data => {
+    const grid = document.getElementById('overviewGrid');
+
+    if (!data.length) {
+        grid.innerHTML = '<p class="text-muted-sv">Could not load data.</p>';
+        return;
+    }
+
+    grid.innerHTML = data.map(s => {
+        const up = s.change_pct >= 0;
+
+        return `
+        <a href="/stock/${s.symbol}" class="stock-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stock-card-symbol">${s.symbol}</div>
+                    <div class="stock-card-name">${s.name}</div>
+                </div>
+
+                <span class="badge-pill ${up ? 'badge-buy' : 'badge-sell'}" style="font-size:10px;">
+                    ${up ? '▲' : '▼'}
+                </span>
+            </div>
+
+            <div class="stock-card-price">
+                ${s.price.toFixed(2)}
+            </div>
+
+            <div class="stock-card-change ${up ? 'text-green' : 'text-red'}">
+                ${up ? '+' : ''}${s.change.toFixed(2)}
+                (${up ? '+' : ''}${s.change_pct.toFixed(2)}%)
+            </div>
+        </a>
+        `;
+    }).join('');
+})
+.catch(() => {
+    document.getElementById('overviewGrid').innerHTML =
+        '<p class="text-muted-sv">Market data unavailable.</p>';
+});
+</script>
+{% endblock %}

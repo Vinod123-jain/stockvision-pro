@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+
+{% block title %}StockVision Pro | Smart Stock Market System{% endblock %}
+
+{% block content %}
+<style>
+    body {
+        background: radial-gradient(circle at top left, #12213f, #080b14 55%, #02040a);
+        color: #fff;
+        overflow-x: hidden;
+    }
+
+    .home-nav {
+        padding: 22px 8%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .home-logo {
+        font-size: 28px;
+        font-weight: 800;
+    }
+
+    .home-logo span {
+        color: #00e0ff;
+    }
+
+    .home-btn {
+        padding: 10px 22px;
+        border-radius: 30px;
+        text-decoration: none;
+        font-weight: 600;
+        margin-left: 10px;
+        transition: 0.3s;
+    }
+
+    .btn-login {
+        color: #fff;
+        border: 1px solid #00e0ff;
+    }
+
+    .btn-login:hover {
+        background: #00e0ff;
+        color: #000;
+    }
+
+    .btn-register {
+        background: linear-gradient(135deg, #00e0ff, #00ff95);
+        color: #000;
+    }
+
+    .hero {
+        min-height: 82vh;
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 40px;
+        align-items: center;
+        padding: 40px 8%;
+    }
+
+    .hero h1 {
+        font-size: 58px;
+        font-weight: 900;
+        line-height: 1.1;
+    }
+
+    .hero h1 span {
+        color: #00e0ff;
+    }
+
+    .hero p {
+        margin-top: 20px;
+        font-size: 18px;
+        color: #b7c5df;
+        max-width: 620px;
+    }
+
+    .hero-actions {
+        margin-top: 35px;
+    }
+
+    .hero-card {
+        background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(255,255,255,0.14);
+        border-radius: 28px;
+        padding: 30px;
+        box-shadow: 0 20px 70px rgba(0,0,0,0.4);
+        backdrop-filter: blur(18px);
+        animation: floatCard 4s ease-in-out infinite;
+    }
+
+    @keyframes floatCard {
+        0%,100% { transform: translateY(0); }
+        50% { transform: translateY(-15px); }
+    }
+
+    .market-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 16px;
+        border-radius: 18px;
+        background: rgba(255,255,255,0.07);
+        margin-bottom: 14px;
+    }
+
+    .green { color: #00ff95; }
+    .red { color: #ff5d73; }
+
+    .features {
+        padding: 70px 8%;
+    }
+
+    .section-title {
+        text-align: center;
+        font-size: 38px;
+        font-weight: 800;
+        margin-bottom: 40px;
+    }
+
+    .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 22px;
+    }
+
+    .feature-card {
+        background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 24px;
+        padding: 26px;
+        transition: 0.3s;
+    }
+
+    .feature-card:hover {
+        transform: translateY(-10px);
+        border-color: #00e0ff;
+    }
+
+    .feature-card i {
+        font-size: 34px;
+        color: #00e0ff;
+        margin-bottom: 18px;
+    }
+
+    .feature-card h4 {
+        font-weight: 700;
+    }
+
+    .feature-card p {
+        color: #b7c5df;
+        font-size: 15px;
+    }
+
+    .footer-home {
+        text-align: center;
+        padding: 25px;
+        color: #95a4bd;
+        border-top: 1px solid rgba(255,255,255,0.1);
+    }
+
+    @media(max-width: 900px) {
+        .hero {
+            grid-template-columns: 1fr;
+            text-align: center;
+        }
+
+        .hero p {
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .hero h1 {
+            font-size: 42px;
+        }
+
+        .feature-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .home-nav {
+            flex-direction: column;
+            gap: 18px;
+        }
+    }
+</style>
+
+<nav class="home-nav">
+    <div class="home-logo">
+        <i class="fa-solid fa-chart-line"></i>
+        StockVision<span>Pro</span>
+    </div>
+
+    <div>
+        <a href="{{ url_for('login') }}" class="home-btn btn-login">Login</a>
+        <a href="{{ url_for('register') }}" class="home-btn btn-register">Get Started</a>
+    </div>
+</nav>
+
+<section class="hero">
+    <div>
+        <h1>Smart Stock Market System</h1>
+        <p>
+            Analyze Indian and US stocks, manage your portfolio, compare companies,
+            track watchlist, set price alerts and use AI prediction for smarter decisions.
+        </p>
+
+        <div class="hero-actions">
+            <a href="{{ url_for('register') }}" class="home-btn btn-register">
+                Start Now <i class="fa-solid fa-arrow-right"></i>
+            </a>
+            <a href="{{ url_for('login') }}" class="home-btn btn-login">
+                Already have account?
+            </a>
+        </div>
+    </div>
+
+    <div class="hero-card">
+        <h3 class="mb-4">Live Market Preview</h3>
+
+        <div class="market-row">
+            <span>AAPL</span>
+            <strong class="green">BUY ▲</strong>
+        </div>
+
+        <div class="market-row">
+            <span>RELIANCE.NS</span>
+            <strong class="green">HOLD ●</strong>
+        </div>
+
+        <div class="market-row">
+            <span>TCS.NS</span>
+            <strong class="red">SELL ▼</strong>
+        </div>
+
+        <hr style="border-color:rgba(255,255,255,0.15);">
+
+        <p class="mb-0">
+            <i class="fa-solid fa-robot green"></i>
+            AI powered prediction and recommendation engine.
+        </p>
+    </div>
+</section>
+
+<section class="features">
+    <h2 class="section-title">Project Features</h2>
+
+    <div class="feature-grid">
+        <div class="feature-card">
+            <i class="fa-solid fa-magnifying-glass-chart"></i>
+            <h4>Stock Search</h4>
+            <p>Search Indian and US stocks with live price, company details and chart data.</p>
+        </div>
+
+        <div class="feature-card">
+            <i class="fa-solid fa-briefcase"></i>
+            <h4>Portfolio</h4>
+            <p>Buy and sell stocks virtually, track investment, current value and profit/loss.</p>
+        </div>
+
+        <div class="feature-card">
+            <i class="fa-solid fa-robot"></i>
+            <h4>ML Prediction</h4>
+            <p>Predict future stock movement using machine learning based analysis.</p>
+        </div>
+
+        <div class="feature-card">
+            <i class="fa-solid fa-bell"></i>
+            <h4>Price Alerts</h4>
+            <p>Create alerts when stock price goes above or below your target value.</p>
+        </div>
+    </div>
+</section>
+
+<footer class="footer-home">
+    © 2026 StockVision Pro 
+</footer>
+{% endblock %}

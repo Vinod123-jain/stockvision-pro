@@ -1,0 +1,18 @@
+{% extends "_auth_layout.html" %}
+{% block title %}Verify Email — StockVision Pro{% endblock %}
+{% block content %}
+<div class="auth-card fade-in text-center">
+    <div class="auth-logo justify-content-center">
+        <div class="auth-logo-icon"><i class="fa-solid fa-envelope-circle-check"></i></div>
+    </div>
+    <h2 class="auth-title">Check Your Email</h2>
+    <p class="auth-sub">We sent a verification link to your email. Click it to activate your account.</p>
+    <p style="font-size:13px;color:var(--text-muted);">
+        Didn't receive it? Check your spam folder or
+        <a href="{{ url_for('register') }}" class="auth-link">register again</a>.
+    </p>
+    <a href="{{ url_for('login') }}" class="btn-primary-sv mt-3 justify-content-center">
+        <i class="fa-solid fa-arrow-left"></i> Back to Login
+    </a>
+</div>
+{% endblock %}

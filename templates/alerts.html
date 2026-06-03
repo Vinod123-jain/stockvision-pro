@@ -1,0 +1,114 @@
+{% extends "_app_layout.html" %}
+{% block title %}Price Alerts — StockVision Pro{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="fa-solid fa-bell text-yellow me-2"></i>Price Alerts</h1>
+        <p class="page-subtitle">Get notified when stocks hit your target</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ url_for('check_alerts') }}" class="btn-outline-sv">
+            <i class="fa-solid fa-rotate"></i> Check Now
+        </a>
+        <button class="btn-primary-sv" data-bs-toggle="modal" data-bs-target="#addAlertModal">
+            <i class="fa-solid fa-plus"></i> New Alert
+        </button>
+    </div>
+</div>
+
+<div class="glass-card card-p mb-4">
+    <h5 class="fw-600 mb-4">Active Alerts</h5>
+    {% set active = rows | selectattr('is_active', 'equalto', 1) | list %}
+    {% if active %}
+    {% for row in active %}
+    <div class="alert-item">
+        <div>
+            <div class="alert-sym">{{ row.symbol }}</div>
+            <div class="alert-cond">
+                Price {{ row.condition }} 
+                <span class="font-mono fw-600 text-accent">{{ row.target_price }}</span>
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Set {{ row.created_at[:10] if row.created_at else '' }}</div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge-pill badge-buy"><i class="fa-solid fa-circle" style="font-size:7px;"></i> Active</span>
+            <a href="{{ url_for('delete_alert', aid=row.id) }}"
+               onclick="return confirm('Delete this alert?')"
+               class="btn-outline-sv" style="padding:5px 10px;font-size:12px;color:var(--red);">
+                <i class="fa-solid fa-trash"></i>
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="text-center py-4 text-muted-sv">No active alerts</div>
+    {% endif %}
+</div>
+
+{% set triggered = rows | selectattr('is_active', 'equalto', 0) | list %}
+{% if triggered %}
+<div class="glass-card card-p">
+    <h5 class="fw-600 mb-4 text-muted-sv">Triggered Alerts</h5>
+    {% for row in triggered %}
+    <div class="alert-item" style="opacity:.6;">
+        <div>
+            <div class="alert-sym">{{ row.symbol }}</div>
+            <div class="alert-cond">Price {{ row.condition }} {{ row.target_price }}</div>
+            <div style="font-size:11px;color:var(--text-muted);">Triggered {{ row.triggered_at[:10] if row.triggered_at else '' }}</div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge-pill badge-hold">Triggered</span>
+            <a href="{{ url_for('delete_alert', aid=row.id) }}"
+               onclick="return confirm('Delete?')"
+               class="btn-outline-sv" style="padding:5px 10px;font-size:12px;color:var(--red);">
+                <i class="fa-solid fa-trash"></i>
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if not rows %}
+<div class="glass-card card-p text-center py-5">
+    <i class="fa-solid fa-bell" style="font-size:48px;color:var(--text-muted);opacity:.3;"></i>
+    <p class="text-muted-sv mt-3">No alerts set. Create one to get notified!</p>
+</div>
+{% endif %}
+
+<!-- Add Alert Modal -->
+<div class="modal fade" id="addAlertModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fa-solid fa-bell text-yellow me-2"></i>Create Price Alert</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('add_alert') }}">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="sv-label">Stock Symbol</label>
+                        <input type="text" name="symbol" class="sv-input" placeholder="e.g. AAPL, RELIANCE.NS" required style="text-transform:uppercase;">
+                    </div>
+                    <div class="mb-3">
+                        <label class="sv-label">Condition</label>
+                        <select name="condition" class="sv-input">
+                            <option value="above">Price goes ABOVE</option>
+                            <option value="below">Price goes BELOW</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="sv-label">Target Price</label>
+                        <input type="number" name="target_price" class="sv-input" step="0.01" placeholder="e.g. 150.00" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-outline-sv" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn-primary-sv"><i class="fa-solid fa-bell"></i> Set Alert</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

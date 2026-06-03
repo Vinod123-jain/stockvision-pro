@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+
+{% block page_wrapper %}
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-icon"><i class="fa-solid fa-chart-line"></i></div>
+        <span class="brand-text">StockVision<span class="brand-accent">Pro</span></span>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-section-label">Main</div>
+        <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint=='dashboard' %}active{% endif %}">
+            <i class="fa-solid fa-gauge-high"></i><span>Dashboard</span>
+        </a>
+        <a href="{{ url_for('portfolio') }}" class="nav-link {% if request.endpoint=='portfolio' %}active{% endif %}">
+            <i class="fa-solid fa-briefcase"></i><span>Portfolio</span>
+        </a>
+        <a href="{{ url_for('watchlist') }}" class="nav-link {% if request.endpoint=='watchlist' %}active{% endif %}">
+            <i class="fa-solid fa-star"></i><span>Watchlist</span>
+        </a>
+        <a href="{{ url_for('history') }}" class="nav-link {% if request.endpoint=='history' %}active{% endif %}">
+            <i class="fa-solid fa-clock-rotate-left"></i><span>History</span>
+        </a>
+        <div class="nav-section-label mt-3">Analytics</div>
+        <a href="{{ url_for('prediction') }}" class="nav-link {% if request.endpoint=='prediction' %}active{% endif %}">
+            <i class="fa-solid fa-robot"></i><span>AI Prediction</span>
+        </a>
+        <a href="{{ url_for('compare') }}" class="nav-link {% if request.endpoint=='compare' %}active{% endif %}">
+            <i class="fa-solid fa-code-compare"></i><span>Compare</span>
+        </a>
+        <a href="{{ url_for('sector_analysis') }}" class="nav-link {% if request.endpoint=='sector_analysis' %}active{% endif %}">
+            <i class="fa-solid fa-industry"></i><span>Sectors</span>
+        </a>
+        <a href="{{ url_for('alerts') }}" class="nav-link {% if request.endpoint=='alerts' %}active{% endif %}">
+            <i class="fa-solid fa-bell"></i><span>Alerts</span>
+        </a>
+    </nav>
+    <div class="sidebar-footer">
+        <a href="{{ url_for('toggle_dark_mode') }}" class="nav-link">
+            <i class="fa-solid {% if session.get('dark_mode') %}fa-sun{% else %}fa-moon{% endif %}"></i>
+            <span>{% if session.get('dark_mode') %}Light Mode{% else %}Dark Mode{% endif %}</span>
+        </a>
+        <a href="{{ url_for('logout') }}" class="nav-link text-danger-soft">
+            <i class="fa-solid fa-right-from-bracket"></i><span>Logout</span>
+        </a>
+    </div>
+</div>
+
+<div class="main-wrapper" id="mainWrapper">
+    <nav class="top-navbar">
+        <button class="sidebar-toggle" onclick="toggleSidebar()">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+        <div class="search-box" id="searchBox">
+            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+            <input type="text" id="globalSearch" placeholder="Search stocks (AAPL, RELIANCE.NS...)" autocomplete="off">
+            <div class="search-results" id="searchResults"></div>
+        </div>
+        <div class="navbar-right">
+            <a href="{{ url_for('alerts') }}" class="nav-icon-btn">
+                <i class="fa-solid fa-bell"></i>
+            </a>
+            <div class="user-badge">
+                <div class="user-avatar">{{ session.get('username','U')[0].upper() }}</div>
+                <span class="user-name d-none d-md-inline">{{ session.get('username') }}</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="flash-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for cat, msg in messages %}
+        <div class="flash-alert flash-{{ cat }} alert alert-dismissible fade show" role="alert">
+            <i class="fa-solid {% if cat=='success' %}fa-circle-check{% elif cat=='danger' %}fa-circle-xmark{% elif cat=='warning' %}fa-triangle-exclamation{% else %}fa-circle-info{% endif %}"></i>
+            {{ msg }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+    </div>
+
+    <main class="page-content">
+        {% block content %}{% endblock %}
+    </main>
+</div>
+
+<style>
+.modal {
+    pointer-events: auto !important;
+}
+
+.modal-dialog,
+.modal-content,
+.modal-body,
+.modal-body input,
+.modal-body button {
+    pointer-events: auto !important;
+}
+
+.modal-content {
+    background: #ffffff !important;
+    color: #111827 !important;
+    opacity: 1 !important;
+    border-radius: 18px !important;
+    border: 1px solid #e5e7eb !important;
+    box-shadow: 0 0 35px rgba(0,0,0,0.35) !important;
+}
+
+.modal-header,
+.modal-footer {
+    background: #ffffff !important;
+    border-color: #e5e7eb !important;
+}
+
+.modal-title,
+.modal label {
+    color: #111827 !important;
+    font-weight: 700 !important;
+}
+
+.modal input {
+    background: #ffffff !important;
+    color: #111827 !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 12px !important;
+    padding: 14px !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+
+.modal input::placeholder {
+    color: #6b7280 !important;
+}
+
+.modal .btn-close {
+    filter: invert(0) !important;
+    opacity: 1 !important;
+}
+
+.modal-backdrop {
+    pointer-events: none !important;
+}
+
+.modal-backdrop.show {
+    opacity: 0.12 !important;
+}
+
+#buyQuantity,
+#buyPrice,
+#buySymbol,
+#sellQuantity,
+#sellSymbol,
+#sellPrice {
+    z-index: 99999 !important;
+    position: relative !important;
+    pointer-events: auto !important;
+}
+</style>
+
+<!-- Global Buy Modal -->
+<div class="modal fade" id="buyModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <form method="POST" action="{{ url_for('buy_stock') }}">
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Buy Stock</h5>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <label class="sv-label">Symbol</label>
+
+                    <input type="text"
+                           name="symbol"
+                           id="buySymbol"
+                           class="form-control"
+                           required>
+
+                    <label class="sv-label mt-3">Quantity</label>
+
+                    <input type="number"
+                           name="quantity"
+                           id="buyQuantity"
+                           class="form-control"
+                           placeholder="e.g.10"
+                           min="1"
+                           step="1"
+                           required>
+
+                    <label class="sv-label mt-3">Price</label>
+
+                    <input type="number"
+                           name="price"
+                           id="buyPrice"
+                           class="form-control"
+                           step="0.01"
+                           required>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn-success-sv">
+                        Confirm Buy
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<!-- Global Sell Modal -->
+<div class="modal fade" id="sellModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <form method="POST" action="{{ url_for('sell_stock') }}">
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Sell Stock</h5>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <label class="sv-label">Symbol</label>
+
+                    <input type="text"
+                           name="symbol"
+                           id="sellSymbol"
+                           class="form-control"
+                           required>
+
+                    <label class="sv-label mt-3">Quantity</label>
+
+                    <input type="number"
+                           name="quantity"
+                           id="sellQuantity"
+                           class="form-control"
+                           min="1"
+                           step="1"
+                           required>
+
+                    <label class="sv-label mt-3">Price</label>
+
+                    <input type="number"
+                           name="price"
+                           id="sellPrice"
+                           class="form-control"
+                           step="0.01"
+                           required>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn-danger-sv">
+                        Confirm Sell
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const buyModal = document.getElementById("buyModal");
+
+    if (buyModal) {
+        buyModal.addEventListener("show.bs.modal", function (event) {
+            const button = event.relatedTarget;
+
+            if (button) {
+                const symbol = button.getAttribute("data-symbol") || "";
+                const price = button.getAttribute("data-price") || "";
+
+                document.getElementById("buySymbol").value = symbol;
+                document.getElementById("buyPrice").value = price;
+                document.getElementById("buyQuantity").value = "";
+            }
+        });
+    }
+
+    const sellModal = document.getElementById("sellModal");
+
+    if (sellModal) {
+        sellModal.addEventListener("show.bs.modal", function (event) {
+            const button = event.relatedTarget;
+
+            if (button) {
+                const symbol = button.getAttribute("data-symbol") || "";
+                const price = button.getAttribute("data-price") || "";
+
+                document.getElementById("sellSymbol").value = symbol;
+                document.getElementById("sellPrice").value = price;
+                document.getElementById("sellQuantity").value = "";
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
